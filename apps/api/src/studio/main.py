@@ -6,6 +6,7 @@ from sqlalchemy import text
 
 from studio.auth.router import router as auth_router
 from studio.database import engine, redis_client
+from studio.fiction.router import router as fiction_router
 from studio.manuscript.router import router as manuscript_router
 from studio.projects.router import router as projects_router
 from studio.workspaces.router import router as workspaces_router
@@ -28,6 +29,7 @@ app.include_router(auth_router)
 app.include_router(workspaces_router)
 app.include_router(projects_router)
 app.include_router(manuscript_router)
+app.include_router(fiction_router)
 
 
 @app.get("/health/live", tags=["health"], summary="Process liveness")

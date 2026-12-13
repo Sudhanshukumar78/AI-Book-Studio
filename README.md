@@ -6,7 +6,7 @@ Cross-platform product foundation for researching, writing, designing, typesetti
 
 ## Phase status
 
-P0 established the repository and local development foundation. P1 added the canonical manuscript contract. P2 adds API account authentication, workspace membership, project management, and audit history. Each later phase remains gated on your approval.
+P0 established the repository and local development foundation. P1 added the canonical manuscript contract. P2 added API account authentication, workspace membership, project management, and audit history. P3 adds reviewed, versioned fiction outlines and chapter prose through the API. Each later phase remains gated on your approval.
 
 ## Requirements
 
@@ -26,7 +26,9 @@ The versions were checked against upstream release/support pages on 2026-12-13. 
 6. From the repository root, start the web app: `npm ci` then `npm run dev:web`.
 7. Open [http://localhost:3000](http://localhost:3000) and [http://localhost:8000/health/live](http://localhost:8000/health/live). Dependency readiness is available at [http://localhost:8000/health/ready](http://localhost:8000/health/ready).
 
-The compose database password is for local development only. P2 provides bearer-token authentication through the API; the web sign-in experience, email verification, password reset, OAuth, billing, production secrets, object storage, and deployment policy are still outstanding.
+To enable fiction outline and chapter generation, set `OPENAI_API_KEY` in the repository `.env` file. `OPENAI_MODEL` defaults to `gpt-6.3-astra`. Generation is optional; the API starts without a key and returns HTTP 503 when a generation request needs an unconfigured provider. Fiction routes are under `/api/v1/workspaces/{workspace_id}/projects/{project_id}/fiction`.
+
+The compose database password is for local development only. P2 provides bearer-token authentication through the API; P3 provides a backend fiction workflow. The web sign-in experience, email verification, password reset, OAuth, billing, production secrets, object storage, and deployment policy are still outstanding.
 
 ## Checks
 

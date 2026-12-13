@@ -2,7 +2,7 @@
 
 **Project:** Universal AI Agentic Writing & Publishing Studio  
 **Prepared:** 2026-12-13  
-**Status:** P0, P1, and P2 complete; P3 is waiting for explicit approval.
+**Status:** P0 through P3 complete; P4 is waiting for explicit approval.
 
 ## Product boundary
 
@@ -150,7 +150,25 @@ P1 was completed and approved before P2 began.
 - Registration, login, duplicate registration, wrong-password rejection, session digest storage, logout revocation, workspace role restrictions, cross-workspace privacy, project lifecycle, and audit access were exercised by integration tests.
 - CI now provisions PostgreSQL and Redis, applies migrations, then runs the API test suite. The web build and typecheck remain configured as before.
 
-P2 is complete. P3 (fiction writing engine) requires your explicit approval before implementation.
+P2 was completed and approved before P3 began.
+
+## P3 acceptance criteria
+
+- [x] Add a project-scoped fiction generation API with authenticated workspace access and editor-only writes.
+- [x] Generate a schema-validated outline, retain user-edited outline versions, and require explicit outline approval before chapter drafting.
+- [x] Generate versioned chapter drafts with earlier approved chapter context, provide a unified diff, and record an editorial decision for each draft.
+- [x] Apply approved chapter prose as individually addressable canonical P1 paragraph nodes, each with an immutable revision and approval record; preserve prior revisions and archive superseded paragraphs.
+- [x] Persist outline, draft, review, and AI provider response metadata in additive migration `0003_fiction_writing.sql`; add audit events for generation and review actions.
+- [x] Validate model output with OpenAI Structured Outputs and return a clear service-unavailable response when the API key is not configured.
+
+### P3 verification record
+
+- P3 integration tests: 2 passed, including outline approval, chapter version history, diff output, canonical manuscript revision/approval writes, and missing-key handling. OpenAI calls were mocked; no live provider request was made.
+- Full API tests: 17 passed on Python 3.14.3 with the local PostgreSQL and Redis services. Ruff and Python bytecode compilation passed. One upstream FastAPI telemetry deprecation warning remains.
+- Migration runner applied `0003_fiction_writing.sql` to the isolated local test database. The migration uses composite manuscript/node foreign keys to preserve P1 manuscript scoping.
+- P3 exposes backend APIs only; the fiction studio interface remains part of the later web-app phase. Live generation requires a configured `OPENAI_API_KEY`; async orchestration and streaming remain in P6.
+
+P3 is complete. P4 (non-fiction research and writing) requires your explicit approval before implementation.
 
 ## Decisions for later phases
 

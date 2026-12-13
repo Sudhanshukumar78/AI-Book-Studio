@@ -21,6 +21,8 @@ def required_setting(name: str) -> str:
 APP_ENV = os.getenv("APP_ENV", "development")
 DATABASE_URL = required_setting("DATABASE_URL")
 REDIS_URL = required_setting("REDIS_URL")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6.3-astra").strip()
 SESSION_TTL_HOURS = int(os.getenv("STUDIO_SESSION_TTL_HOURS", "24"))
 AUTH_LOGIN_LIMIT = int(os.getenv("STUDIO_AUTH_LOGIN_LIMIT", "8"))
 AUTH_LOGIN_WINDOW_SECONDS = int(os.getenv("STUDIO_AUTH_LOGIN_WINDOW_SECONDS", "900"))
