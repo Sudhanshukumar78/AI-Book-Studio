@@ -2,7 +2,7 @@
 
 **Project:** Universal AI Agentic Writing & Publishing Studio  
 **Prepared:** 2026-12-13  
-**Status:** P0 through P4 complete; P5 is waiting for explicit approval.
+**Status:** P0 through P5 complete; P6 is waiting for explicit approval.
 
 ## Product boundary
 
@@ -186,7 +186,24 @@ P3 was completed and approved before P4 began.
 - Migration runner applied `0004_research_nonfiction.sql` to the local development database. The migration adds project-scoped source/research records, cited draft versions, and canonical node mappings.
 - The research route uses synchronous Responses API web search with a four-call cap. A configured `OPENAI_API_KEY` and available web-search/model access are required for live research; durable background workflows remain in P6.
 
-P4 is complete. P5 (topic, subtopic, and headline studio) requires your explicit approval before implementation.
+P4 was completed and approved before P5 began.
+
+## P5 acceptance criteria
+
+- [x] Generate a language- and genre-aware book outline with requested topic, subtopic, and headline counts, using structured model output.
+- [x] Provide project-scoped list/read endpoints, editable tree versions, node locks, version history, and diffs.
+- [x] Regenerate only a selected node or its descendants, preserve siblings and stable IDs, enforce locks on changed branches, and reject stale concurrent updates.
+- [x] Record explicit approve/reject decisions, audit events, tree checksums, provider model, and response IDs.
+- [x] Restrict writes to workspace editors and preserve tenant-scoped project/version references in PostgreSQL.
+
+### P5 verification record
+
+- P5 integration tests: 2 passed. Coverage includes generated outline counts, version history, lock enforcement, node-level and subtree regeneration boundaries, parent lock behavior, diff output, review approval, and missing provider configuration. Provider output was mocked; no live OpenAI generation was run.
+- Full API suite: 22 passed on Python 3.14.3 with local PostgreSQL and Redis. Ruff passed. Python AST parsing passed for all P5 API and test files. One upstream FastAPI telemetry deprecation warning remains.
+- Migration runner applied `0005_topic_plans.sql` to the local development database. Immutable plan versions store the canonical topic tree JSONB and SHA-256 checksum, with optional model/provider response identifiers.
+- P5 exposes backend APIs only; the topic studio interface remains in P11. Durable asynchronous orchestration and streaming remain in P6.
+
+P5 is complete. P6 (multi-agent orchestration) requires your explicit approval before implementation.
 
 ## Decisions for later phases
 

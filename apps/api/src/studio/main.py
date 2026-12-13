@@ -10,6 +10,7 @@ from studio.fiction.router import router as fiction_router
 from studio.manuscript.router import router as manuscript_router
 from studio.projects.router import router as projects_router
 from studio.research.router import router as research_router
+from studio.topics.router import router as topics_router
 from studio.workspaces.router import router as workspaces_router
 
 app = FastAPI(
@@ -32,6 +33,7 @@ app.include_router(projects_router)
 app.include_router(manuscript_router)
 app.include_router(fiction_router)
 app.include_router(research_router)
+app.include_router(topics_router)
 
 
 @app.get("/health/live", tags=["health"], summary="Process liveness")

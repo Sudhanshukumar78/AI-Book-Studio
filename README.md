@@ -6,7 +6,7 @@ Cross-platform product foundation for researching, writing, designing, typesetti
 
 ## Phase status
 
-P0 established the repository and local development foundation. P1 added the canonical manuscript contract. P2 added API account authentication, workspace membership, project management, and audit history. P3 adds reviewed, versioned fiction outlines and chapter prose through the API. P4 adds project-scoped web research, editable source records, evidence-linked non-fiction drafts, and reviewed manuscript citations. Each later phase remains gated on your approval.
+P0 established the repository and local development foundation. P1 added the canonical manuscript contract. P2 added API account authentication, workspace membership, project management, and audit history. P3 provides reviewed, versioned fiction outlines and chapter prose through the API. P4 provides project-scoped web research, editable source records, evidence-linked non-fiction drafts, and reviewed manuscript citations. P5 provides editable, versioned topic trees with node locks, scoped regeneration, diffs, and review. The P5 backend is ready; its UI is scheduled for P11. P6 remains gated on your approval.
 
 ## Requirements
 
@@ -26,9 +26,9 @@ The versions were checked against upstream release/support pages on 2026-12-13. 
 6. From the repository root, start the web app: `npm ci` then `npm run dev:web`.
 7. Open [http://localhost:3000](http://localhost:3000) and [http://localhost:8000/health/live](http://localhost:8000/health/live). Dependency readiness is available at [http://localhost:8000/health/ready](http://localhost:8000/health/ready).
 
-To enable fiction writing, non-fiction research, and non-fiction drafting, set `OPENAI_API_KEY` in the repository `.env` file. `OPENAI_MODEL` defaults to `gpt-6.3-astra`. Generation is optional; the API starts without a key and returns HTTP 503 when a generation request needs an unconfigured provider. Fiction routes are under `/api/v1/workspaces/{workspace_id}/projects/{project_id}/fiction`; non-fiction research routes are under `/api/v1/workspaces/{workspace_id}/projects/{project_id}/research`.
+To enable fiction writing, non-fiction research, non-fiction drafting, and topic outline generation, set `OPENAI_API_KEY` in the repository `.env` file. `OPENAI_MODEL` defaults to `gpt-6.3-astra`. Generation is optional; the API starts without a key and returns HTTP 503 when a generation request needs an unconfigured provider. Fiction routes are under `/api/v1/workspaces/{workspace_id}/projects/{project_id}/fiction`; research routes are under `/api/v1/workspaces/{workspace_id}/projects/{project_id}/research`; topic plan routes are under `/api/v1/workspaces/{workspace_id}/projects/{project_id}/topics`.
 
-The compose database password is for local development only. P2 provides bearer-token authentication through the API; P3 and P4 provide backend fiction and evidence-linked non-fiction workflows. The web sign-in experience, email verification, password reset, OAuth, billing, production secrets, object storage, and deployment policy are still outstanding.
+The compose database password is for local development only. P2 provides bearer-token authentication through the API; P3–P5 provide backend fiction, evidence-linked non-fiction, and topic planning workflows. The web sign-in experience, email verification, password reset, OAuth, billing, production secrets, object storage, and deployment policy are still outstanding.
 
 ## Checks
 
