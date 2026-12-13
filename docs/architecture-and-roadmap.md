@@ -2,7 +2,7 @@
 
 **Project:** Universal AI Agentic Writing & Publishing Studio  
 **Prepared:** 2026-12-13  
-**Status:** P0 and P1 complete; P2 is waiting for explicit approval.
+**Status:** P0, P1, and P2 complete; P3 is waiting for explicit approval.
 
 ## Product boundary
 
@@ -37,13 +37,13 @@ Sources: [Next.js 16.5.1 release](https://github.com/vercel/next.js/releases/tag
 
 The implemented contract is a platform-neutral, versioned semantic tree rather than a page-layout document. A book has stable identity, metadata, language, genre, and ordered nodes. Parts contain chapters; chapters contain sections and semantic content nodes, including headings, paragraphs, lists, tables, figures, captions, citations, and decorative elements. Every node has an immutable ID, type, parent/order relation, typed content payload, style references, lifecycle state, provenance, and lock state. The canonical model and API are in `apps/api/src/studio/manuscript/`; clients share `packages/contracts/manuscript-v1.schema.json`.
 
-The P1 PostgreSQL migration plan is `apps/api/migrations/0001_manuscript_contract.sql`: normalized book, node, revision, and approval tables; JSONB for typed payload and metadata; relational identity/order constraints; and immutable revision snapshots. The migration is not applied until database-backed persistence is introduced. Version edits as append-only revisions with optimistic concurrency; support restore, compare, lock, approve, and selective regeneration without losing prior content. A regeneration request contract scopes targets and expected revisions. Binary assets remain in object storage and are referenced by UUID.
+The P1 PostgreSQL migration is `apps/api/migrations/0001_manuscript_contract.sql`: normalized book, node, revision, and approval tables; JSONB for typed payload and metadata; relational identity/order constraints; and immutable revision snapshots. P2 adds users, workspaces, memberships, projects, sessions, and audit events in `0002_identity_workspaces_projects.sql`. Apply numbered migrations with `apps/api/scripts/migrate.py`. Version edits as append-only revisions with optimistic concurrency; support restore, compare, lock, approve, and selective regeneration without losing prior content. A regeneration request contract scopes targets and expected revisions. Binary assets remain in object storage and are referenced by UUID.
 
 Core entity families: users and workspaces; memberships and roles; book projects; manuscript nodes and revisions; comments and approvals; research sources and citations; assets and licenses; design themes and templates; generation requests and agent runs; export jobs and publication artifacts; audiobook tracks; audit events. Tenant scope and authorization must be enforced at service and database boundaries. Detailed ERD, schema migrations, and canonical JSON schema are P1 deliverables, not P0 claims.
 
 ## API architecture
 
-FastAPI exposes /api/v1 domain routers for identity, workspaces, projects, manuscripts, research, generation, assets, design, exports, and audio as phases deliver them. Use Pydantic request/response contracts generated into OpenAPI, opaque IDs, pagination, idempotency keys for create/generate/export requests, consistent problem responses, request correlation IDs, and explicit rate/usage controls. Long tasks return a job resource; clients can poll or subscribe to progress over SSE. Keep /health/live for process liveness and add dependency-aware readiness only with actual dependency clients.
+FastAPI exposes /api/v1 domain routers for identity, workspaces, projects, manuscripts, research, generation, assets, design, exports, and audio as phases deliver them. P2 provides registration, login, current-user, logout, workspace and member management, audit reads, and project CRUD/archive. Passwords are Argon2id hashed; opaque bearer tokens are returned once and stored as SHA-256 digests; Redis applies per-IP login and registration throttles. Workspace roles gate reads and edits, and inaccessible workspaces return 404. P2 does not yet provide email verification, password recovery, OAuth, cookie sessions, or a client sign-in UI. Use Pydantic request/response contracts generated into OpenAPI, opaque IDs, pagination, idempotency keys for create/generate/export requests, consistent problem responses, request correlation IDs, and explicit rate/usage controls. Long tasks return a job resource; clients can poll or subscribe to progress over SSE. `/health/live` checks process liveness and `/health/ready` checks Postgres and Redis.
 
 ## UI and user-control architecture
 
@@ -76,7 +76,7 @@ Only one phase is implemented at a time. Each phase ends with its own completion
 | --- | --- | --- |
 | P0 | Repository foundation, architecture, local services, CI, API/web shells | Reproducible setup; health route; CI checks/build pass |
 | P1 | Canonical semantic manuscript model | Versioned schema, migration plan, examples and round-trip contract tests approved |
-| P2 | Identity, authentication, workspace and project management | Secure auth, ownership boundaries, project CRUD and audit trail |
+| P2 | Identity, authentication, workspace and project management | Argon2id passwords, revocable sessions, role checks, project CRUD, audit trail, integration tests |
 | P3 | Fiction writing engine | Outline-to-chapter workflow, user review/diff, version history |
 | P4 | Non-fiction research/writing | Source records, citations, evidence-linked drafts and review gates |
 | P5 | Topic, subtopic and headline studio | Editable outline tree and scoped regeneration |
@@ -131,7 +131,26 @@ P0 code, architecture, CI foundation, and Git connection are in place. P1 began 
 - The shared schema artifact was generated from `BookManifest` and checked for exact parity by tests; the shared example validates against the same model.
 - Database migration SQL was added but not executed because P1 is a contract and schema phase; database-backed persistence follows project ownership/authentication in P2.
 
-P1 is complete. No identity, workspace, project CRUD, or persistent manuscript service was implemented. Wait for explicit approval before starting P2.
+P1 was completed and approved before P2 began.
+
+## P2 acceptance criteria
+
+- [x] Additive database migration for users, workspaces, memberships, projects, bearer sessions, and audit events; numbered migration runner supports repeatable application.
+- [x] Register and authenticate accounts with Argon2id password hashes, normalized email addresses, generic login failures, Redis throttles, expiring sessions, and logout revocation.
+- [x] Create and list workspaces; manage member invitations by existing account, role-scoped membership removal, and administrator audit reads.
+- [x] Create, list, read, update, and archive workspace projects linked to canonical P1 manuscripts.
+- [x] Enforce workspace visibility and editor/admin role requirements in API routes; record key account, workspace, membership, and project events.
+- [x] Add live/readiness health checks and database-backed API integration tests in CI with Postgres and Redis services.
+
+### P2 verification record
+
+- API integration and contract tests: 15 passed on Python 3.14.3, FastAPI 0.163.2, SQLAlchemy 2.1.10, PostgreSQL 19, and Redis 8.12. The test run reported two upstream deprecation warnings (FastAPI telemetry and Starlette's HTTPX test client).
+- Ruff: passed for API source, migration scripts, and tests.
+- Migration runner applied `0001_manuscript_contract.sql` and `0002_identity_workspaces_projects.sql` to the local development database and a separate `studio_p2_test` database.
+- Registration, login, duplicate registration, wrong-password rejection, session digest storage, logout revocation, workspace role restrictions, cross-workspace privacy, project lifecycle, and audit access were exercised by integration tests.
+- CI now provisions PostgreSQL and Redis, applies migrations, then runs the API test suite. The web build and typecheck remain configured as before.
+
+P2 is complete. P3 (fiction writing engine) requires your explicit approval before implementation.
 
 ## Decisions for later phases
 

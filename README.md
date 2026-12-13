@@ -4,9 +4,9 @@
 
 Cross-platform product foundation for researching, writing, designing, typesetting, and publishing books. The approved project brief is captured in [the architecture and phase plan](docs/architecture-and-roadmap.md).
 
-## P0 status
+## Phase status
 
-P0 establishes the repository layout, local infrastructure, API health endpoint, web application shell, and CI workflow. It does not implement book projects, manuscript data, AI writing, or publication flows; those belong to later phases and require approval one phase at a time.
+P0 established the repository and local development foundation. P1 added the canonical manuscript contract. P2 adds API account authentication, workspace membership, project management, and audit history. Each later phase remains gated on your approval.
 
 ## Requirements
 
@@ -20,13 +20,15 @@ The versions were checked against upstream release/support pages on 2026-12-13. 
 
 1. Copy .env.example to .env and replace the local database password.
 2. Start PostgreSQL and Redis: docker compose up -d postgres redis.
-3. Start the API from apps/api: python -m venv .venv, activate it, run pip install -e ".[dev]", then uvicorn studio.main:app --reload.
-4. Start the web app from the repository root: npm ci then npm run dev:web.
-5. Open http://localhost:3000 and http://localhost:8000/health/live.
+3. From `apps/api`, create and activate `.venv`, then install the API with `pip install -e ".[dev]"`.
+4. From the repository root, apply database migrations: `python apps/api/scripts/migrate.py`.
+5. From `apps/api`, start the API: `uvicorn studio.main:app --reload`.
+6. From the repository root, start the web app: `npm ci` then `npm run dev:web`.
+7. Open [http://localhost:3000](http://localhost:3000) and [http://localhost:8000/health/live](http://localhost:8000/health/live). Dependency readiness is available at [http://localhost:8000/health/ready](http://localhost:8000/health/ready).
 
-The compose database password is for local development only. Production secrets, authentication, migrations, storage, and deployment policy are intentionally not configured in P0.
+The compose database password is for local development only. P2 provides bearer-token authentication through the API; the web sign-in experience, email verification, password reset, OAuth, billing, production secrets, object storage, and deployment policy are still outstanding.
 
 ## Checks
 
-Backend checks: from apps/api, run pytest and ruff check src tests.
+Backend checks: from apps/api, run pytest and ruff check src scripts tests. The test suite uses the configured PostgreSQL and Redis services and requires the migrations to be applied.
 Web production build: from the root, run npm run build:web.

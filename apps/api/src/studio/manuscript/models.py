@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import json
+from datetime import UTC, datetime
 from enum import StrEnum
 from hashlib import sha256
-import json
 from typing import Annotated, Literal, TypeAlias
 from uuid import UUID, uuid4
 
@@ -254,8 +254,8 @@ class BookManifest(ContractModel):
     language: str = Field(default="en", pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
     direction: WritingDirection = WritingDirection.LTR
     genre: BookGenre = BookGenre.OTHER
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     nodes: list[ManuscriptNode] = Field(default_factory=list)
     revisions: list[NodeRevision] = Field(default_factory=list)
     approvals: list[ApprovalRecord] = Field(default_factory=list)

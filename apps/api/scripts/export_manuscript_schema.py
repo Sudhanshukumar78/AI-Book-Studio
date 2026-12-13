@@ -6,7 +6,6 @@ from pathlib import Path
 
 from studio.manuscript.models import BookManifest
 
-
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_OUTPUT = ROOT / "packages" / "contracts" / "manuscript-v1.schema.json"
 

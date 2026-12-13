@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -110,7 +110,7 @@ def test_revision_hash_and_append_only_parent_chain() -> None:
     revision = NodeRevision(
         node_id=node.id,
         sequence=1,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         actor=Actor(kind=ActorKind.USER, id=uuid4()),
         operation=RevisionOperation.CREATE,
         change_summary="Initial chapter",
