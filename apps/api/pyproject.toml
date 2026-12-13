@@ -9,6 +9,7 @@ description = "API foundation for Universal AI Agentic Writing & Publishing Stud
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.163,<0.164",
+  "pydantic>=2.12,<3.0",
   "uvicorn[standard]>=0.38,<1.0",
 ]
 

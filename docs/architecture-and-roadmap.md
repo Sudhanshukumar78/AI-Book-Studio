@@ -2,7 +2,7 @@
 
 **Project:** Universal AI Agentic Writing & Publishing Studio  
 **Prepared:** 2026-12-13  
-**Status:** Initial architecture for P0; subject to validation as each phase is approved.
+**Status:** P0 and P1 complete; P2 is waiting for explicit approval.
 
 ## Product boundary
 
@@ -33,11 +33,11 @@ Checked against upstream release/support pages on 2026-12-13. Use maintained sta
 
 Sources: [Next.js 16.5.1 release](https://github.com/vercel/next.js/releases/tag/v16.5.1), [Next.js security advisories](https://github.com/vercel/next.js/security/advisories), [React Native releases](https://reactnative.dev/releases/overview), [Python releases](https://www.python.org/downloads/source/), [FastAPI release notes](https://fastapi.tiangolo.com/release-notes/), [PostgreSQL 19 announcement](https://www.postgresql.org/about/press/presskit19/en/), [Node.js release schedule](https://nodejs.org/en/about/previous-releases), [Redis release notes](https://redis.io/docs/latest/develop/whats-new/), [LangGraph package releases](https://pypi.org/project/langgraph/), and [OpenAI API documentation](https://platform.openai.com/docs/).
 
-## Canonical manuscript and data architecture (P1 design target)
+## Canonical manuscript and data architecture (P1 implementation)
 
-The manuscript contract is a platform-neutral, versioned semantic tree rather than a page-layout document. A book has stable identity, metadata, language, genre, lifecycle, and ordered parts. Parts contain chapters; chapters contain headings, topics, subtopics, paragraphs, lists, tables, figures, captions, citations, and decorative elements. Every node gets an immutable ID, type, parent/order relation, content payload, style references, lifecycle state, provenance, and revision history.
+The implemented contract is a platform-neutral, versioned semantic tree rather than a page-layout document. A book has stable identity, metadata, language, genre, and ordered nodes. Parts contain chapters; chapters contain sections and semantic content nodes, including headings, paragraphs, lists, tables, figures, captions, citations, and decorative elements. Every node has an immutable ID, type, parent/order relation, typed content payload, style references, lifecycle state, provenance, and lock state. The canonical model and API are in `apps/api/src/studio/manuscript/`; clients share `packages/contracts/manuscript-v1.schema.json`.
 
-Store relational identity, ownership, ordering, access control, and revision metadata in normalized PostgreSQL tables. Keep typed node payloads in validated JSONB with a schema version, and index extracted text separately as needed. Store binaries in object storage and reference them by immutable asset IDs, checksums, MIME type, dimensions/duration, license/provenance, and generation source. Version edits as append-only revisions with optimistic concurrency; support restore, compare, lock, approve, and selective regeneration without losing prior content. A manuscript export/import contract will be shared by web/mobile and format renderers.
+The P1 PostgreSQL migration plan is `apps/api/migrations/0001_manuscript_contract.sql`: normalized book, node, revision, and approval tables; JSONB for typed payload and metadata; relational identity/order constraints; and immutable revision snapshots. The migration is not applied until database-backed persistence is introduced. Version edits as append-only revisions with optimistic concurrency; support restore, compare, lock, approve, and selective regeneration without losing prior content. A regeneration request contract scopes targets and expected revisions. Binary assets remain in object storage and are referenced by UUID.
 
 Core entity families: users and workspaces; memberships and roles; book projects; manuscript nodes and revisions; comments and approvals; research sources and citations; assets and licenses; design themes and templates; generation requests and agent runs; export jobs and publication artifacts; audiobook tracks; audit events. Tenant scope and authorization must be enforced at service and database boundaries. Detailed ERD, schema migrations, and canonical JSON schema are P1 deliverables, not P0 claims.
 
@@ -60,7 +60,7 @@ Use bounded LangGraph workflows, not unconstrained autonomous agents. A workflow
 - apps/api: FastAPI app, domain modules, migrations, tests
 - apps/web: Next.js browser application
 - apps/mobile: React Native app (P12/P13)
-- packages/contracts: canonical manuscript and API types (P1)
+- packages/contracts: canonical JSON Schema and examples (P1)
 - packages/ui: shared design tokens/components as feasible
 - packages/api-client: generated/shared typed API client
 - packages/publishing: format-neutral rendering interfaces
@@ -101,7 +101,7 @@ Only one phase is implemented at a time. Each phase ends with its own completion
 - [x] API liveness endpoint and automated route tests are implemented.
 - [x] Responsive web foundation with a live API connection check and root workspace scripts is implemented.
 - [x] CI workflow is configured for backend tests/lint and web typecheck/build.
-- [ ] Initialize Git metadata in a workspace that permits .git creation.
+- [x] Initialize Git metadata and connect the project checkout to `origin/main`.
 
 ### P0 verification record
 
@@ -109,9 +109,29 @@ Only one phase is implemented at a time. Each phase ends with its own completion
 - Ruff: passed with cache disabled.
 - Docker Compose: configuration validation passed; containers were not started.
 - Web: initial 16.4.0 build stopped on a Next.js security advisory. Updated to upstream Next.js 16.5.1; isolated npm ci, typecheck, production build, and full npm audit pass with zero reported vulnerabilities.
-- Git: initialization was attempted, but the environment returned a filesystem error while creating the .git directory.
+- Git: the local checkout tracks `origin/main`; the P0 foundation was pushed before P1 began.
 
-P0 code and architecture are in place. Git metadata could not be initialized because the workspace shell rejects creating .git. Do not start P1 until Git setup is resolved and the user explicitly approves the phase transition.
+P0 code, architecture, CI foundation, and Git connection are in place. P1 began after Git repair and the user's explicit approval.
+
+## P1 acceptance criteria
+
+- [x] Versioned `BookManifest` contract with typed semantic node payloads for prose, structure, lists, tables, figures, citations, and dividers.
+- [x] Stable node IDs, parent/order validation, style references, provenance, lifecycle, lock and approval records.
+- [x] Append-only per-node revision snapshots with actor, operation, parent chain, timezone-aware timestamps, and verified SHA-256 digest.
+- [x] Scoped regeneration request contract with target IDs, expected revisions, and approved/locked-content safeguards enforced by the request schema.
+- [x] Shared JSON Schema 2020-12 artifact, example payload, stateless validation endpoint, and schema endpoint for client consumption.
+- [x] PostgreSQL migration artifact and storage mapping documented; no database migration is applied in this phase.
+- [x] API tests and lint checks pass.
+
+### P1 verification record
+
+- API tests: 12 passed on Python 3.14.3, FastAPI 0.163.2, and Pydantic 2.14.4. Existing upstream deprecation warnings remain in FastAPI/Starlette's telemetry and test client stack.
+- Ruff: passed for API source, scripts, and tests.
+- `GET /api/v1/manuscripts/schema` returns the canonical schema; `POST /api/v1/manuscripts/validate` validates and round-trips payloads and rejects invalid hierarchy with HTTP 422.
+- The shared schema artifact was generated from `BookManifest` and checked for exact parity by tests; the shared example validates against the same model.
+- Database migration SQL was added but not executed because P1 is a contract and schema phase; database-backed persistence follows project ownership/authentication in P2.
+
+P1 is complete. No identity, workspace, project CRUD, or persistent manuscript service was implemented. Wait for explicit approval before starting P2.
 
 ## Decisions for later phases
 

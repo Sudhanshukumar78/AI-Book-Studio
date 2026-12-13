@@ -1,0 +1,2 @@
+"""Canonical manuscript domain contract."""
+

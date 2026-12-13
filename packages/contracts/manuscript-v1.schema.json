@@ -1,0 +1,1222 @@
+{
+  "$defs": {
+    "Actor": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "kind": {
+          "$ref": "#/$defs/ActorKind"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Actor",
+      "type": "object"
+    },
+    "ActorKind": {
+      "enum": [
+        "user",
+        "ai_agent",
+        "import",
+        "system"
+      ],
+      "title": "ActorKind",
+      "type": "string"
+    },
+    "ApprovalRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_id": {
+          "format": "uuid",
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "comment": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comment"
+        },
+        "decided_at": {
+          "format": "date-time",
+          "title": "Decided At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "node_id": {
+          "format": "uuid",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "revision_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision Id"
+        },
+        "status": {
+          "$ref": "#/$defs/ApprovalStatus"
+        }
+      },
+      "required": [
+        "node_id",
+        "status",
+        "actor_id",
+        "decided_at"
+      ],
+      "title": "ApprovalRecord",
+      "type": "object"
+    },
+    "ApprovalStatus": {
+      "enum": [
+        "approved",
+        "rejected",
+        "revoked"
+      ],
+      "title": "ApprovalStatus",
+      "type": "string"
+    },
+    "BookGenre": {
+      "enum": [
+        "fiction",
+        "nonfiction",
+        "other"
+      ],
+      "title": "BookGenre",
+      "type": "string"
+    },
+    "CitationNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "citation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/NodeLifecycle",
+          "default": "draft"
+        },
+        "lock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LockRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "order_index": {
+          "minimum": 0,
+          "title": "Order Index",
+          "type": "integer"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/CitationPayload"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "style": {
+          "$ref": "#/$defs/StyleReference"
+        }
+      },
+      "required": [
+        "order_index",
+        "kind",
+        "payload"
+      ],
+      "title": "CitationNode",
+      "type": "object"
+    },
+    "CitationPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "display_text": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display Text"
+        },
+        "locator": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Locator"
+        },
+        "source_id": {
+          "format": "uuid",
+          "title": "Source Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id"
+      ],
+      "title": "CitationPayload",
+      "type": "object"
+    },
+    "ContainerNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "part",
+            "chapter",
+            "section"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/NodeLifecycle",
+          "default": "draft"
+        },
+        "lock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LockRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "order_index": {
+          "minimum": 0,
+          "title": "Order Index",
+          "type": "integer"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/ContainerPayload"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "style": {
+          "$ref": "#/$defs/StyleReference"
+        }
+      },
+      "required": [
+        "order_index",
+        "kind",
+        "payload"
+      ],
+      "title": "ContainerNode",
+      "type": "object"
+    },
+    "ContainerPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "title": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "ContainerPayload",
+      "type": "object"
+    },
+    "DividerNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "divider",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/NodeLifecycle",
+          "default": "draft"
+        },
+        "lock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LockRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "order_index": {
+          "minimum": 0,
+          "title": "Order Index",
+          "type": "integer"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/DividerPayload"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "style": {
+          "$ref": "#/$defs/StyleReference"
+        }
+      },
+      "required": [
+        "order_index",
+        "kind",
+        "payload"
+      ],
+      "title": "DividerNode",
+      "type": "object"
+    },
+    "DividerPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "accessible_label": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accessible Label"
+        },
+        "ornament_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ornament Id"
+        }
+      },
+      "title": "DividerPayload",
+      "type": "object"
+    },
+    "FigureNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "figure",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/NodeLifecycle",
+          "default": "draft"
+        },
+        "lock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LockRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "order_index": {
+          "minimum": 0,
+          "title": "Order Index",
+          "type": "integer"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/FigurePayload"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "style": {
+          "$ref": "#/$defs/StyleReference"
+        }
+      },
+      "required": [
+        "order_index",
+        "kind",
+        "payload"
+      ],
+      "title": "FigureNode",
+      "type": "object"
+    },
+    "FigurePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "alt_text": {
+          "default": "",
+          "title": "Alt Text",
+          "type": "string"
+        },
+        "asset_id": {
+          "format": "uuid",
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "decorative": {
+          "default": false,
+          "title": "Decorative",
+          "type": "boolean"
+        },
+        "source_note": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Note"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "title": "FigurePayload",
+      "type": "object"
+    },
+    "ListNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "list",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/NodeLifecycle",
+          "default": "draft"
+        },
+        "lock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LockRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "order_index": {
+          "minimum": 0,
+          "title": "Order Index",
+          "type": "integer"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/ListPayload"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "style": {
+          "$ref": "#/$defs/StyleReference"
+        }
+      },
+      "required": [
+        "order_index",
+        "kind",
+        "payload"
+      ],
+      "title": "ListNode",
+      "type": "object"
+    },
+    "ListPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        },
+        "ordered": {
+          "default": false,
+          "title": "Ordered",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ListPayload",
+      "type": "object"
+    },
+    "LockRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "locked_at": {
+          "format": "date-time",
+          "title": "Locked At",
+          "type": "string"
+        },
+        "locked_by": {
+          "format": "uuid",
+          "title": "Locked By",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "locked_by",
+        "locked_at"
+      ],
+      "title": "LockRecord",
+      "type": "object"
+    },
+    "NodeLifecycle": {
+      "enum": [
+        "draft",
+        "in_review",
+        "approved",
+        "archived"
+      ],
+      "title": "NodeLifecycle",
+      "type": "string"
+    },
+    "NodeRevision": {
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/Actor"
+        },
+        "change_summary": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Change Summary",
+          "type": "string"
+        },
+        "content_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Content Sha256",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "node_id": {
+          "format": "uuid",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/$defs/RevisionOperation"
+        },
+        "parent_revision_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Revision Id"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "snapshot": {
+          "discriminator": {
+            "mapping": {
+              "blockquote": "#/$defs/TextNode",
+              "caption": "#/$defs/TextNode",
+              "chapter": "#/$defs/ContainerNode",
+              "citation": "#/$defs/CitationNode",
+              "divider": "#/$defs/DividerNode",
+              "figure": "#/$defs/FigureNode",
+              "heading": "#/$defs/TextNode",
+              "list": "#/$defs/ListNode",
+              "paragraph": "#/$defs/TextNode",
+              "part": "#/$defs/ContainerNode",
+              "section": "#/$defs/ContainerNode",
+              "table": "#/$defs/TableNode"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ContainerNode"
+            },
+            {
+              "$ref": "#/$defs/TextNode"
+            },
+            {
+              "$ref": "#/$defs/ListNode"
+            },
+            {
+              "$ref": "#/$defs/TableNode"
+            },
+            {
+              "$ref": "#/$defs/FigureNode"
+            },
+            {
+              "$ref": "#/$defs/CitationNode"
+            },
+            {
+              "$ref": "#/$defs/DividerNode"
+            }
+          ],
+          "title": "Snapshot"
+        }
+      },
+      "required": [
+        "node_id",
+        "sequence",
+        "created_at",
+        "actor",
+        "operation",
+        "change_summary",
+        "content_sha256",
+        "snapshot"
+      ],
+      "title": "NodeRevision",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_run_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Run Id"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "origin": {
+          "$ref": "#/$defs/ActorKind"
+        },
+        "source_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "origin"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "RevisionOperation": {
+      "enum": [
+        "create",
+        "edit",
+        "regenerate",
+        "restore",
+        "import"
+      ],
+      "title": "RevisionOperation",
+      "type": "string"
+    },
+    "StyleReference": {
+      "additionalProperties": false,
+      "description": "Semantic style token plus portable, presentation-neutral overrides.",
+      "properties": {
+        "overrides": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Overrides",
+          "type": "object"
+        },
+        "token": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        }
+      },
+      "title": "StyleReference",
+      "type": "object"
+    },
+    "TableNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "table",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/NodeLifecycle",
+          "default": "draft"
+        },
+        "lock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LockRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "order_index": {
+          "minimum": 0,
+          "title": "Order Index",
+          "type": "integer"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/TablePayload"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "style": {
+          "$ref": "#/$defs/StyleReference"
+        }
+      },
+      "required": [
+        "order_index",
+        "kind",
+        "payload"
+      ],
+      "title": "TableNode",
+      "type": "object"
+    },
+    "TablePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "caption": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caption"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "title": "TablePayload",
+      "type": "object"
+    },
+    "TextNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "heading",
+            "paragraph",
+            "blockquote",
+            "caption"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/NodeLifecycle",
+          "default": "draft"
+        },
+        "lock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LockRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "order_index": {
+          "minimum": 0,
+          "title": "Order Index",
+          "type": "integer"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/TextPayload"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "style": {
+          "$ref": "#/$defs/StyleReference"
+        }
+      },
+      "required": [
+        "order_index",
+        "kind",
+        "payload"
+      ],
+      "title": "TextNode",
+      "type": "object"
+    },
+    "TextPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "TextPayload",
+      "type": "object"
+    },
+    "WritingDirection": {
+      "enum": [
+        "ltr",
+        "rtl"
+      ],
+      "title": "WritingDirection",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "approvals": {
+      "items": {
+        "$ref": "#/$defs/ApprovalRecord"
+      },
+      "title": "Approvals",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "direction": {
+      "$ref": "#/$defs/WritingDirection",
+      "default": "ltr"
+    },
+    "genre": {
+      "$ref": "#/$defs/BookGenre",
+      "default": "other"
+    },
+    "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+      "title": "Language",
+      "type": "string"
+    },
+    "nodes": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "blockquote": "#/$defs/TextNode",
+            "caption": "#/$defs/TextNode",
+            "chapter": "#/$defs/ContainerNode",
+            "citation": "#/$defs/CitationNode",
+            "divider": "#/$defs/DividerNode",
+            "figure": "#/$defs/FigureNode",
+            "heading": "#/$defs/TextNode",
+            "list": "#/$defs/ListNode",
+            "paragraph": "#/$defs/TextNode",
+            "part": "#/$defs/ContainerNode",
+            "section": "#/$defs/ContainerNode",
+            "table": "#/$defs/TableNode"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ContainerNode"
+          },
+          {
+            "$ref": "#/$defs/TextNode"
+          },
+          {
+            "$ref": "#/$defs/ListNode"
+          },
+          {
+            "$ref": "#/$defs/TableNode"
+          },
+          {
+            "$ref": "#/$defs/FigureNode"
+          },
+          {
+            "$ref": "#/$defs/CitationNode"
+          },
+          {
+            "$ref": "#/$defs/DividerNode"
+          }
+        ]
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "revisions": {
+      "items": {
+        "$ref": "#/$defs/NodeRevision"
+      },
+      "title": "Revisions",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "subtitle": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Subtitle"
+    },
+    "title": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "title": "BookManifest",
+  "type": "object"
+}

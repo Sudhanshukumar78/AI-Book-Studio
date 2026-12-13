@@ -3,10 +3,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from studio.manuscript.router import router as manuscript_router
+
 app = FastAPI(
     title="Universal AI Writing & Publishing Studio API",
     version="0.1.0",
-    description="API foundation. Product routes will be added in their approved phases.",
+    description="API foundation with the canonical manuscript contract.",
 )
 
 app.add_middleware(
@@ -16,6 +18,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+app.include_router(manuscript_router)
 
 
 @app.get("/health/live", tags=["health"], summary="Process liveness")
