@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from openai import OpenAI, OpenAIError
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from studio.research.models import GeneratedNonfictionDraft
 from studio.settings import OPENAI_API_KEY, OPENAI_MODEL
@@ -34,6 +34,12 @@ class ProviderCitation(BaseModel):
         if value.username is not None or value.password is not None:
             raise ValueError("provider citations cannot contain embedded credentials")
         return value
+
+    @model_validator(mode="after")
+    def citation_range_is_ordered(self) -> ProviderCitation:
+        if self.start_index >= self.end_index:
+            raise ValueError("citation end_index must be greater than start_index")
+        return self
 
 
 class ProviderResearchResult(BaseModel):

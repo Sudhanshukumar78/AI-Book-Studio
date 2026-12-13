@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class ResearchModel(BaseModel):
@@ -44,6 +44,13 @@ class SourceEdit(ResearchModel):
     excerpt: str | None = Field(default=None, max_length=12000)
     notes: str | None = Field(default=None, max_length=4000)
     status: Literal["active", "archived"] | None = None
+
+    @model_validator(mode="after")
+    def required_patch_values_cannot_be_null(self) -> "SourceEdit":
+        for name in ("title", "authors", "source_type", "status"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null; provide a value or omit the field")
+        return self
 
 
 class ResearchSourceResponse(ResearchModel):

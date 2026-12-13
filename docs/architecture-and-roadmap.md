@@ -184,10 +184,11 @@ P3 was completed and approved before P4 began.
 
 ### P4 verification record
 
-- P4 tests: 3 passed, covering the web-search adapter’s required tool and citation extraction plus web citation/source persistence, draft generation and editing, version diff, review approval, canonical paragraph/citation nodes, citation archival, manual source edits, duplicate URL rejection, and genre enforcement. Provider calls were mocked; no live web search or OpenAI generation was run.
-- Full API suite: 20 passed on Python 3.14.3 with local PostgreSQL and Redis. Ruff and Python compilation passed. One upstream FastAPI telemetry deprecation warning remains.
+- P4 tests: 6 passed, covering required web-search configuration, citation extraction and range validation, research/source persistence, source-grounded generation, selected-source and tenant-boundary enforcement, draft revisions after review, version diffs and history, approval and rejection behavior, canonical paragraph/citation materialization, provenance, archival of replaced content, source edits/archive/reactivation, duplicate URLs, genre checks, and viewer/editor permissions. Provider calls were mocked.
+- Full API suite: 28 passed on Python 3.14.3 with local PostgreSQL and Redis. Ruff and AST parsing of 34 Python files passed. The test run required clearing a stale local registration throttle counter in Redis because integration tests share the local TestClient IP. One upstream FastAPI telemetry deprecation warning remains.
 - Migration runner applied `0004_research_nonfiction.sql` to the local development database. The migration adds project-scoped source/research records, cited draft versions, and canonical node mappings.
-- The research route uses synchronous Responses API web search with a four-call cap. A configured `OPENAI_API_KEY` and available web-search/model access are required for live research; durable background workflows remain in P6.
+- Concurrent research runs that discover the same URL now reuse the project source record instead of surfacing a uniqueness error. The research route uses synchronous Responses API web search with a four-call cap. Live research and generation could not be verified because the configured OpenAI account previously returned `credit_balance_exhausted`; durable background workflows remain in P6.
+- `docs/research-api-workflow.md` documents the end-to-end API steps and common user-facing errors. P4 is API-only; its interactive web and mobile studios remain scheduled for P11–P13.
 
 P4 was completed and approved before P5 began.
 

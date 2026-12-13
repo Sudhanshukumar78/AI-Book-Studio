@@ -252,13 +252,13 @@ def _write_node(connection, *, manuscript_id: UUID, node, actor_id: UUID, summar
         node = node.model_copy(
             update={
                 "style": StyleReference(**current["style"]),
-                "provenance": [Provenance(**item) for item in current["provenance"]],
             }
         )
         connection.execute(
             text(
                 """UPDATE manuscript_nodes SET parent_id = :parent_id, order_index = :order_index,
-                   lifecycle = :lifecycle, kind = :kind, payload = CAST(:payload AS JSONB)
+                   lifecycle = :lifecycle, kind = :kind, payload = CAST(:payload AS JSONB),
+                   provenance = CAST(:provenance AS JSONB)
                    WHERE manuscript_id = :manuscript_id AND id = :id"""
             ),
             {
@@ -269,6 +269,9 @@ def _write_node(connection, *, manuscript_id: UUID, node, actor_id: UUID, summar
                 "lifecycle": node.lifecycle.value,
                 "kind": node.kind,
                 "payload": json.dumps(node.payload.model_dump(mode="json"), ensure_ascii=False),
+                "provenance": json.dumps(
+                    [item.model_dump(mode="json") for item in node.provenance], ensure_ascii=False
+                ),
             },
         )
     else:
@@ -487,13 +490,15 @@ def create_research_run(
             ).first()
             if source is None:
                 source_id = uuid4()
-                connection.execute(
+                inserted_source_id = connection.execute(
                     text(
                         """INSERT INTO research_sources
                            (id, project_id, url, title, authors, source_type, origin, status,
                             created_by, created_at, updated_at)
                            VALUES (:id, :project_id, :url, :title, '[]'::JSONB, 'web_page',
-                                   'web_search', 'active', :created_by, :now, :now)"""
+                                   'web_search', 'active', :created_by, :now, :now)
+                           ON CONFLICT (project_id, url) DO NOTHING
+                           RETURNING id"""
                     ),
                     {
                         "id": source_id,
@@ -503,7 +508,15 @@ def create_research_run(
                         "created_by": auth.id,
                         "now": now,
                     },
-                )
+                ).scalar_one_or_none()
+                if inserted_source_id is None:
+                    # Another research run may have inserted this URL after our initial lookup.
+                    source_id = connection.execute(
+                        text("SELECT id FROM research_sources WHERE project_id = :project_id AND url = :url"),
+                        {"project_id": project_id, "url": url},
+                    ).scalar_one()
+                else:
+                    source_id = inserted_source_id
             else:
                 source_id = source[0]
             connection.execute(
@@ -753,14 +766,19 @@ def list_nonfiction_drafts(
             ).first()
             if exists is None:
                 raise HTTPException(status_code=404, detail="Non-fiction draft series not found")
-        rows = connection.execute(
-            text(
+        if series_id is None:
+            query = text(
                 """SELECT d.id FROM nonfiction_drafts AS d WHERE d.project_id = :pid
-                   AND (:series_id IS NULL OR d.series_id = :series_id)
                    ORDER BY d.created_at DESC LIMIT 100"""
-            ),
-            {"pid": project_id, "series_id": series_id},
-        ).scalars().all()
+            )
+            params = {"pid": project_id}
+        else:
+            query = text(
+                """SELECT d.id FROM nonfiction_drafts AS d WHERE d.project_id = :pid
+                   AND d.series_id = :series_id ORDER BY d.created_at DESC LIMIT 100"""
+            )
+            params = {"pid": project_id, "series_id": series_id}
+        rows = connection.execute(query, params).scalars().all()
         return [_draft_response(connection, _draft_row(connection, project_id, item)) for item in rows]
 
 
@@ -784,10 +802,6 @@ def revise_nonfiction_draft(
     with engine.begin() as connection:
         _project(connection, workspace_id, project_id, auth.id, edit=True)
         original = _draft_row(connection, project_id, draft_id)
-        if connection.execute(
-            text("SELECT 1 FROM nonfiction_draft_reviews WHERE draft_id = :id"), {"id": draft_id}
-        ).first():
-            raise HTTPException(status_code=409, detail="A reviewed draft cannot be edited; create a new version")
         source_ids = list(dict.fromkeys(UUID(value) for item in paragraphs for value in item["source_ids"]))
         _validate_sources(connection, project_id, source_ids)
         connection.execute(
@@ -853,6 +867,13 @@ def diff_nonfiction_draft(
 
 def _apply_approved_draft(connection, *, project, series, draft, actor_id: UUID) -> None:
     manuscript_id = project["manuscript_id"]
+    user_edited = draft["model"] == "user-edited"
+    note = (
+        f"User-edited non-fiction draft v{draft['version']}"
+        if user_edited
+        else f"Approved non-fiction draft v{draft['version']}"
+    )
+    draft_origin = ActorKind.USER if user_edited else ActorKind.AI_AGENT
     if series["manuscript_node_id"] is None:
         chapter_id = uuid4()
         order_index = connection.execute(
@@ -869,7 +890,7 @@ def _apply_approved_draft(connection, *, project, series, draft, actor_id: UUID)
             order_index=order_index,
             lifecycle=NodeLifecycle.APPROVED,
             payload=ContainerPayload(title=series["title"]),
-            provenance=[Provenance(origin=ActorKind.AI_AGENT, note=f"Approved non-fiction draft {draft['id']}")],
+            provenance=[Provenance(origin=ActorKind.USER, note="User-created non-fiction section")],
         )
         _write_node(
             connection,
@@ -925,8 +946,6 @@ def _apply_approved_draft(connection, *, project, series, draft, actor_id: UUID)
         (row["paragraph_sequence"], row["citation_sequence"]): row for row in citation_rows
     }
     desired_citations: set[tuple[int, int]] = set()
-    note = f"Approved non-fiction draft v{draft['version']}"
-
     for paragraph_sequence, paragraph in enumerate(paragraphs, start=1):
         existing = paragraph_by_sequence.get(paragraph_sequence)
         paragraph_node_id = existing["manuscript_node_id"] if existing else uuid4()
@@ -937,7 +956,7 @@ def _apply_approved_draft(connection, *, project, series, draft, actor_id: UUID)
             order_index=paragraph_sequence - 1,
             lifecycle=NodeLifecycle.APPROVED,
             payload=TextPayload(text=paragraph["text"]),
-            provenance=[Provenance(origin=ActorKind.AI_AGENT, note=note)],
+            provenance=[Provenance(origin=draft_origin, note=note)],
         )
         _write_node(
             connection,
@@ -945,7 +964,9 @@ def _apply_approved_draft(connection, *, project, series, draft, actor_id: UUID)
             node=text_node,
             actor_id=actor_id,
             summary=note,
-            operation=RevisionOperation.REGENERATE if existing else RevisionOperation.CREATE,
+            operation=(RevisionOperation.EDIT if user_edited else RevisionOperation.REGENERATE)
+            if existing
+            else RevisionOperation.CREATE,
         )
         if existing:
             connection.execute(
@@ -988,7 +1009,7 @@ def _apply_approved_draft(connection, *, project, series, draft, actor_id: UUID)
                     locator=source["locator"],
                     display_text=source["title"][:500],
                 ),
-                provenance=[Provenance(origin=ActorKind.AI_AGENT, note=note)],
+                provenance=[Provenance(origin=draft_origin, note=note)],
             )
             _write_node(
                 connection,
@@ -996,7 +1017,9 @@ def _apply_approved_draft(connection, *, project, series, draft, actor_id: UUID)
                 node=citation_node,
                 actor_id=actor_id,
                 summary=f"Approved evidence citation for paragraph {paragraph_sequence}",
-                operation=RevisionOperation.REGENERATE if old_citation else RevisionOperation.CREATE,
+                operation=(RevisionOperation.EDIT if user_edited else RevisionOperation.REGENERATE)
+                if old_citation
+                else RevisionOperation.CREATE,
             )
             if old_citation:
                 connection.execute(
