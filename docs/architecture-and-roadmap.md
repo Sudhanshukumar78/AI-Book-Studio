@@ -2,7 +2,7 @@
 
 **Project:** Universal AI Agentic Writing & Publishing Studio  
 **Prepared:** 2026-12-13  
-**Status:** P0 through P3 complete; P4 is waiting for explicit approval.
+**Status:** P0 through P4 complete; P5 is waiting for explicit approval.
 
 ## Product boundary
 
@@ -168,7 +168,25 @@ P2 was completed and approved before P3 began.
 - Migration runner applied `0003_fiction_writing.sql` to the isolated local test database. The migration uses composite manuscript/node foreign keys to preserve P1 manuscript scoping.
 - P3 exposes backend APIs only; the fiction studio interface remains part of the later web-app phase. Live generation requires a configured `OPENAI_API_KEY`; async orchestration and streaming remain in P6.
 
-P3 is complete. P4 (non-fiction research and writing) requires your explicit approval before implementation.
+P3 was completed and approved before P4 began.
+
+## P4 acceptance criteria
+
+- [x] Add project-scoped, role-checked source records with manual entry, metadata editing, archive state, and private visibility.
+- [x] Search the live web through the Responses API `web_search` tool; store the resulting research report, actual URL citation annotations, source records, citation offsets, model, and response ID.
+- [x] Generate non-fiction paragraphs from a selected source set and optional research run. Require at least one selected project source per paragraph and reject any provider citation outside that set.
+- [x] Support user-edited draft versions, version comparison, and explicit approve/reject reviews.
+- [x] On approval, materialize the chapter, prose paragraphs, and citation nodes in the canonical P1 manuscript with revision and approval records. Preserve previous versions and archive superseded paragraphs/citations.
+- [x] Add tenant-aware foreign keys and audit events for source, research, draft, and review operations.
+
+### P4 verification record
+
+- P4 tests: 3 passed, covering the web-search adapter’s required tool and citation extraction plus web citation/source persistence, draft generation and editing, version diff, review approval, canonical paragraph/citation nodes, citation archival, manual source edits, duplicate URL rejection, and genre enforcement. Provider calls were mocked; no live web search or OpenAI generation was run.
+- Full API suite: 20 passed on Python 3.14.3 with local PostgreSQL and Redis. Ruff and Python compilation passed. One upstream FastAPI telemetry deprecation warning remains.
+- Migration runner applied `0004_research_nonfiction.sql` to the local development database. The migration adds project-scoped source/research records, cited draft versions, and canonical node mappings.
+- The research route uses synchronous Responses API web search with a four-call cap. A configured `OPENAI_API_KEY` and available web-search/model access are required for live research; durable background workflows remain in P6.
+
+P4 is complete. P5 (topic, subtopic, and headline studio) requires your explicit approval before implementation.
 
 ## Decisions for later phases
 
