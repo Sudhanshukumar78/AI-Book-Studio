@@ -202,10 +202,11 @@ P4 was completed and approved before P5 began.
 
 ### P5 verification record
 
-- P5 integration tests: 2 passed. Coverage includes generated outline counts, version history, lock enforcement, node-level and subtree regeneration boundaries, parent lock behavior, diff output, review approval, and missing provider configuration. Provider output was mocked; no live OpenAI generation was run.
-- Full API suite: 22 passed on Python 3.14.3 with local PostgreSQL and Redis. Ruff passed. Python AST parsing passed for all P5 API and test files. One upstream FastAPI telemetry deprecation warning remains.
+- P5 integration tests: 5 passed. Coverage includes exact generated outline counts, no persistence after provider-count mismatch, versioned manual edits and diffs, minimum tree shape, stale edit/lock/review preconditions, in-flight regeneration conflicts, locked branch enforcement, stable unaffected nodes, review rejection and duplicate-review rejection, viewer/editor permissions, and project isolation. Provider output was mocked.
+- Full API suite: 31 passed on Python 3.14.3 with local PostgreSQL and Redis. Ruff and Python AST parsing passed. The suite was run after clearing the local registration throttle counter shared by TestClient requests. One upstream FastAPI telemetry deprecation warning remains.
 - Migration runner applied `0005_topic_plans.sql` to the local development database. Immutable plan versions store the canonical topic tree JSONB and SHA-256 checksum, with optional model/provider response identifiers.
-- P5 exposes backend APIs only; the topic studio interface remains in P11. Durable asynchronous orchestration and streaming remain in P6.
+- Mutating edit, lock, regeneration, and review requests now require `expected_version`; stale requests return HTTP 409 and must reload the current plan. The API rejects topics and subtopics with fewer than two children, and validates exact counts returned by the provider before saving.
+- `docs/topic-api-workflow.md` documents the author workflow and version-conflict recovery. P5 exposes backend APIs only; the topic studio interface remains in P11. Durable asynchronous orchestration and streaming remain in P6.
 
 P5 is complete. P6 (multi-agent orchestration) requires your explicit approval before implementation.
 

@@ -72,12 +72,14 @@ class TopicPlanRequest(TopicModel):
 
 
 class TopicPlanEditRequest(TopicModel):
+    expected_version: int = Field(ge=1)
     title: str = Field(min_length=1, max_length=500)
     brief: str = Field(min_length=20, max_length=12000)
     topics: list[TopicTreeNode] = Field(min_length=1, max_length=12)
 
 
 class TopicRegenerateRequest(TopicModel):
+    expected_version: int = Field(ge=1)
     scope: Literal["node", "subtree"] = "node"
     direction: str = Field(default="", max_length=3000)
     target_subtopics: int = Field(default=3, ge=2, le=6)
@@ -85,10 +87,12 @@ class TopicRegenerateRequest(TopicModel):
 
 
 class TopicLockRequest(TopicModel):
+    expected_version: int = Field(ge=1)
     locked: bool
 
 
 class TopicReviewRequest(TopicModel):
+    expected_version: int = Field(ge=1)
     decision: Literal["approved", "rejected"]
     comment: str | None = Field(default=None, max_length=2000)
 

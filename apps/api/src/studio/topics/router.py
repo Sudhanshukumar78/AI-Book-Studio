@@ -95,6 +95,12 @@ def _validate_tree(tree: list[TopicTreeNode]) -> None:
         count += 1
         if count > 500:
             raise HTTPException(status_code=422, detail="A topic plan cannot contain more than 500 nodes")
+        if node.kind in {"topic", "subtopic"} and len(node.children) < 2:
+            child_kind = "subtopic" if node.kind == "topic" else "headline"
+            raise HTTPException(
+                status_code=422,
+                detail=f"Every {node.kind} must contain at least two {child_kind} nodes",
+            )
         if node.id in seen:
             raise HTTPException(status_code=422, detail="Topic node IDs must be unique in a plan")
         seen.add(node.id)
@@ -439,6 +445,8 @@ def edit_topic_plan(
         ).mappings().first()
         if plan is None:
             raise HTTPException(status_code=404, detail="Topic plan not found")
+        if plan["current_version"] != payload.expected_version:
+            raise HTTPException(status_code=409, detail="This plan changed; load its latest version before editing")
         current = _response(connection, project_id, plan_id, plan["current_version"])
         old_tree = current.topics
         known_ids = set(_node_index(old_tree))
@@ -485,6 +493,8 @@ def set_topic_node_lock(
         ).mappings().first()
         if plan is None:
             raise HTTPException(status_code=404, detail="Topic plan not found")
+        if plan["current_version"] != payload.expected_version:
+            raise HTTPException(status_code=409, detail="This plan changed; load its latest version before changing locks")
         current = _response(connection, project_id, plan_id, plan["current_version"])
         tree = _replace_node(
             current.topics,
@@ -532,6 +542,8 @@ def regenerate_topic_node(
         ).mappings().first()
         if plan is None:
             raise HTTPException(status_code=404, detail="Topic plan not found")
+        if plan["current_version"] != payload.expected_version:
+            raise HTTPException(status_code=409, detail="This plan changed; load its latest version before regenerating")
         current = _response(connection, project_id, plan_id, plan["current_version"])
     index = _node_index(current.topics)
     target = index.get(node_id)
@@ -696,6 +708,8 @@ def review_topic_plan(
         ).scalar_one_or_none()
         if version is None:
             raise HTTPException(status_code=404, detail="Topic plan not found")
+        if version != payload.expected_version:
+            raise HTTPException(status_code=409, detail="This plan changed; load its latest version before reviewing")
         version_row = _version_row(connection, project_id, plan_id, version)
         if connection.execute(
             text("SELECT 1 FROM topic_plan_reviews WHERE version_id = :id"), {"id": version_row["id"]}
