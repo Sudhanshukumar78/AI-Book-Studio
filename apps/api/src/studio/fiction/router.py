@@ -15,6 +15,7 @@ from studio.auth.router import CurrentAuth
 from studio.database import engine, utc_now, write_audit_event
 from studio.fiction import ai
 from studio.fiction.models import (
+    FictionChapterDraftEditRequest,
     FictionChapterDraftRequest,
     FictionDraftDiffResponse,
     FictionDraftResponse,
@@ -306,7 +307,13 @@ def _apply_approved_draft(
         raise HTTPException(status_code=409, detail="A paragraph in this chapter is locked")
 
     paragraphs = list(draft_row["paragraphs"])
-    model_note = f"OpenAI {draft_row['model']} chapter draft v{draft_row['version']}"
+    user_edited = draft_row["model"] == "user-edited"
+    model_note = (
+        f"User-edited fiction chapter draft v{draft_row['version']}"
+        if user_edited
+        else f"OpenAI {draft_row['model']} chapter draft v{draft_row['version']}"
+    )
+    origin = ActorKind.USER if user_edited else ActorKind.AI_AGENT
     for sequence, paragraph in enumerate(paragraphs, start=1):
         mapped = by_sequence.get(sequence)
         node_id = mapped["manuscript_node_id"] if mapped else uuid4()
@@ -317,7 +324,7 @@ def _apply_approved_draft(
             order_index=sequence - 1,
             lifecycle=NodeLifecycle.APPROVED,
             payload=TextPayload(text=paragraph),
-            provenance=[Provenance(origin=ActorKind.AI_AGENT, note=model_note)],
+            provenance=[Provenance(origin=origin, note=model_note)],
         )
         _write_current_text_node(connection, manuscript_id=manuscript_id, node=node)
         revision_id = _create_node_revision(
@@ -325,7 +332,9 @@ def _apply_approved_draft(
             manuscript_id=manuscript_id,
             node=node,
             actor_id=actor_id,
-            operation=RevisionOperation.REGENERATE if mapped else RevisionOperation.CREATE,
+            operation=(
+                RevisionOperation.EDIT if user_edited else RevisionOperation.REGENERATE
+            ) if mapped else RevisionOperation.CREATE,
             change_summary=f"Approved fiction chapter draft v{draft_row['version']}",
         )
         _record_node_approval(
@@ -537,7 +546,7 @@ def revise_outline(
     now = utc_now()
     new_outline_id = uuid4()
     with engine.begin() as connection:
-        _project(connection, workspace_id, project_id, auth.id, edit=True)
+        project = _project(connection, workspace_id, project_id, auth.id, edit=True)
         original = _outline_row(connection, project_id, outline_id)
         connection.execute(
             text("SELECT id FROM projects WHERE id = :project_id FOR UPDATE"),
@@ -574,12 +583,18 @@ def revise_outline(
             connection.execute(
                 text(
                     """INSERT INTO fiction_outline_chapters
-                       (id, outline_id, sequence, title, synopsis, viewpoint, setting,
+                       (id, outline_id, manuscript_id, sequence, title, synopsis, viewpoint, setting,
                         emotional_beat, target_word_count)
-                       VALUES (:id, :outline_id, :sequence, :title, :synopsis, :viewpoint,
+                       VALUES (:id, :outline_id, :manuscript_id, :sequence, :title, :synopsis, :viewpoint,
                                :setting, :emotional_beat, :target_word_count)"""
                 ),
-                {"id": uuid4(), "outline_id": new_outline_id, "sequence": sequence, **chapter.model_dump()},
+                {
+                    "id": uuid4(),
+                    "outline_id": new_outline_id,
+                    "manuscript_id": project["manuscript_id"],
+                    "sequence": sequence,
+                    **chapter.model_dump(),
+                },
             )
         write_audit_event(
             connection,
@@ -771,9 +786,20 @@ def generate_chapter_draft(
     digest = hashlib.sha256(_body(generated.paragraphs).encode("utf-8")).hexdigest()
     with engine.begin() as connection:
         _project(connection, workspace_id, project_id, auth.id, edit=True)
-        connection.execute(
-            text("SELECT id FROM fiction_outline_chapters WHERE id = :id FOR UPDATE"), {"id": chapter_id}
-        )
+        current_chapter = connection.execute(
+            text(
+                """SELECT n.lock_record FROM fiction_outline_chapters AS c
+                   JOIN fiction_outlines AS o ON o.id = c.outline_id
+                   JOIN manuscript_nodes AS n
+                     ON n.manuscript_id = c.manuscript_id AND n.id = c.manuscript_node_id
+                   WHERE c.id = :chapter_id AND o.project_id = :project_id FOR UPDATE OF c, n"""
+            ),
+            {"chapter_id": chapter_id, "project_id": project_id},
+        ).mappings().first()
+        if current_chapter is None:
+            raise HTTPException(status_code=404, detail="Fiction outline chapter not found")
+        if current_chapter["lock_record"] is not None:
+            raise HTTPException(status_code=409, detail="This chapter is locked")
         version = connection.execute(
             text(
                 """SELECT COALESCE(MAX(version), 0) + 1
@@ -818,6 +844,85 @@ def generate_chapter_draft(
         )
     with engine.connect() as connection:
         return _draft_response(_draft_row(connection, chapter_id, draft_id))
+
+
+@router.put(
+    "/chapters/{chapter_id}/drafts/{draft_id}/revision",
+    response_model=FictionDraftResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def edit_chapter_draft(
+    workspace_id: UUID,
+    project_id: UUID,
+    chapter_id: UUID,
+    draft_id: UUID,
+    payload: FictionChapterDraftEditRequest,
+    auth: CurrentAuth,
+) -> FictionDraftResponse:
+    now = utc_now()
+    revision_id = uuid4()
+    with engine.begin() as connection:
+        _project(connection, workspace_id, project_id, auth.id, edit=True)
+        chapter = connection.execute(
+            text(
+                """SELECT c.id FROM fiction_outline_chapters AS c
+                   JOIN fiction_outlines AS o ON o.id = c.outline_id
+                   WHERE c.id = :chapter_id AND o.project_id = :project_id FOR UPDATE OF c"""
+            ),
+            {"chapter_id": chapter_id, "project_id": project_id},
+        ).first()
+        if chapter is None:
+            raise HTTPException(status_code=404, detail="Fiction outline chapter not found")
+        source = connection.execute(
+            text(
+                """SELECT id FROM fiction_chapter_drafts
+                   WHERE id = :draft_id AND outline_chapter_id = :chapter_id FOR UPDATE"""
+            ),
+            {"draft_id": draft_id, "chapter_id": chapter_id},
+        ).first()
+        if source is None:
+            raise HTTPException(status_code=404, detail="Chapter draft not found")
+        version = connection.execute(
+            text(
+                """SELECT COALESCE(MAX(version), 0) + 1
+                   FROM fiction_chapter_drafts WHERE outline_chapter_id = :chapter_id"""
+            ),
+            {"chapter_id": chapter_id},
+        ).scalar_one()
+        connection.execute(
+            text(
+                """INSERT INTO fiction_chapter_drafts
+                   (id, outline_chapter_id, version, paragraphs, body_sha256, model,
+                    provider_response_id, created_by, created_at)
+                   VALUES (:id, :chapter_id, :version, CAST(:paragraphs AS JSONB), :body_sha256,
+                           'user-edited', NULL, :created_by, :created_at)"""
+            ),
+            {
+                "id": revision_id,
+                "chapter_id": chapter_id,
+                "version": version,
+                "paragraphs": json.dumps(payload.paragraphs, ensure_ascii=False, separators=(",", ":")),
+                "body_sha256": hashlib.sha256(_body(payload.paragraphs).encode("utf-8")).hexdigest(),
+                "created_by": auth.id,
+                "created_at": now,
+            },
+        )
+        write_audit_event(
+            connection,
+            event_type="fiction.chapter.draft.edited",
+            entity_type="fiction_chapter_draft",
+            entity_id=revision_id,
+            actor_id=auth.id,
+            workspace_id=workspace_id,
+            details={
+                "project_id": str(project_id),
+                "chapter_id": str(chapter_id),
+                "source_draft_id": str(draft_id),
+                "version": version,
+            },
+        )
+    with engine.connect() as connection:
+        return _draft_response(_draft_row(connection, chapter_id, revision_id))
 
 
 @router.get("/chapters/{chapter_id}/drafts", response_model=list[FictionDraftResponse])

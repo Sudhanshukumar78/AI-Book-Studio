@@ -157,16 +157,19 @@ P2 was completed and approved before P3 began.
 - [x] Add a project-scoped fiction generation API with authenticated workspace access and editor-only writes.
 - [x] Generate a schema-validated outline, retain user-edited outline versions, and require explicit outline approval before chapter drafting.
 - [x] Generate versioned chapter drafts with earlier approved chapter context, provide a unified diff, and record an editorial decision for each draft.
+- [x] Let users edit generated chapter prose as a new immutable draft version; preserve user authorship/provenance when approved.
 - [x] Apply approved chapter prose as individually addressable canonical P1 paragraph nodes, each with an immutable revision and approval record; preserve prior revisions and archive superseded paragraphs.
-- [x] Persist outline, draft, review, and AI provider response metadata in additive migration `0003_fiction_writing.sql`; add audit events for generation and review actions.
+- [x] Persist outline, draft, review, and AI provider response metadata in additive migration `0003_fiction_writing.sql`; add audit events for generation, edits, and review actions.
+- [x] Recheck chapter locks while serializing draft persistence, so a chapter locked during model generation cannot accept a stale result.
 - [x] Validate model output with OpenAI Structured Outputs and return a clear service-unavailable response when the API key is not configured.
 
 ### P3 verification record
 
-- P3 integration tests: 2 passed, including outline approval, chapter version history, diff output, canonical manuscript revision/approval writes, and missing-key handling. OpenAI calls were mocked; no live provider request was made.
-- Full API tests: 17 passed on Python 3.14.3 with the local PostgreSQL and Redis services. Ruff and Python bytecode compilation passed. One upstream FastAPI telemetry deprecation warning remains.
+- P3 integration tests: 5 passed, covering typed provider requests/error mapping, outline revision/rejection/approval, editor and project scoping, chapter ordering, prior-approved-chapter continuity, manual prose edits and provenance, version diffs/history, chapter locks including a lock applied while generation is in flight, canonical revisions/approvals, and missing-key handling.
+- Full API tests: 25 passed on Python 3.14.3 with local PostgreSQL and Redis. Ruff passed. One upstream FastAPI telemetry deprecation warning remains.
+- A live provider smoke test was attempted using a three-chapter outline and one short chapter request. OpenAI returned HTTP 429 `credit_balance_exhausted` before producing the outline; no generated output was persisted. The configured key loads, but live account credits/model access could not be validated.
 - Migration runner applied `0003_fiction_writing.sql` to the isolated local test database. The migration uses composite manuscript/node foreign keys to preserve P1 manuscript scoping.
-- P3 exposes backend APIs only; the fiction studio interface remains part of the later web-app phase. Live generation requires a configured `OPENAI_API_KEY`; async orchestration and streaming remain in P6.
+- P3 exposes backend APIs only; see the [fiction API workflow guide](fiction-api-workflow.md). The fiction studio interface remains part of the later web-app phase. Live generation requires a configured `OPENAI_API_KEY` and available API credits; async orchestration and streaming remain in P6.
 
 P3 was completed and approved before P4 began.
 

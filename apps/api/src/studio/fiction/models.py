@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class FictionModel(BaseModel):
@@ -47,6 +47,19 @@ class FictionOutlineEditRequest(FictionModel):
 class FictionChapterDraftRequest(FictionModel):
     direction: str = Field(default="", max_length=4000)
     include_previous_chapters: bool = True
+
+
+class FictionChapterDraftEditRequest(FictionModel):
+    paragraphs: list[str] = Field(min_length=1, max_length=50)
+
+    @model_validator(mode="after")
+    def normalize_paragraphs(self) -> "FictionChapterDraftEditRequest":
+        self.paragraphs = [paragraph.strip() for paragraph in self.paragraphs if paragraph.strip()]
+        if not self.paragraphs:
+            raise ValueError("Provide at least one non-empty paragraph")
+        if sum(len(paragraph) for paragraph in self.paragraphs) > 75000:
+            raise ValueError("A chapter draft cannot exceed 75,000 characters")
+        return self
 
 
 class FictionReviewRequest(FictionModel):
