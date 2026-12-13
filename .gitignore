@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.next/
+node_modules/
+dist/
+build/
+coverage/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db

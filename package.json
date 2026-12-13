@@ -1,0 +1,13 @@
+{
+  "name": "universal-ai-writing-publishing-studio",
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "workspaces": ["apps/web"],
+  "scripts": {
+    "dev:web": "npm --workspace @studio/web run dev",
+    "build:web": "npm --workspace @studio/web run build",
+    "typecheck:web": "npm --workspace @studio/web run typecheck"
+  }
+}
